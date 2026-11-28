@@ -1,0 +1,46 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: api-gateway
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['api-gateway:8080']
+        labels:
+          service: api-gateway
+
+  - job_name: user-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['user-service:8081']
+        labels:
+          service: user-service
+
+  - job_name: patient-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['patient-service:8082']
+        labels:
+          service: patient-service
+
+  - job_name: medical-record-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['medical-record-service:8083']
+        labels:
+          service: medical-record-service
+
+  - job_name: triage-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['triage-service:8084']
+        labels:
+          service: triage-service
+
+  - job_name: notification-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['notification-service:8085']
+        labels:
+          service: notification-service

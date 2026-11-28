@@ -92,7 +92,7 @@ public class HealthSysSecurityAutoConfiguration {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> {
-                    authorize.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
+                    authorize.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus").permitAll();
                     properties.getPublicPaths().forEach(path -> authorize.requestMatchers(path).permitAll());
                     authorize.anyRequest().authenticated();
                 })

@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: healthsys
+    orgId: 1
+    folder: HealthSys
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards

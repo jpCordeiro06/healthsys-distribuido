@@ -66,4 +66,4 @@ management:
           - Content-Type
           - Accept
       exposure:
-        include: health,info
+        include: health,info,prometheus
