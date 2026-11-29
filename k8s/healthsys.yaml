@@ -1,0 +1,511 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: healthsys
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: healthsys-config
+  namespace: healthsys
+data:
+  POSTGRES_DB: healthsys
+  POSTGRES_USER: healthsys
+  MONGO_DATABASE: healthsys
+  SPRING_PROFILES_ACTIVE: production
+  SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+  SERVER_ERROR_INCLUDE_STACKTRACE: never
+  SERVER_ERROR_INCLUDE_MESSAGE: never
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60.0
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/healthsys
+  SPRING_DATASOURCE_USERNAME: healthsys
+  SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/healthsys
+  SPRING_DATA_REDIS_HOST: redis
+  SPRING_DATA_REDIS_PORT: "6379"
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  HEALTHSYS_PATIENT_GRPC_HOST: patient-service
+  HEALTHSYS_PATIENT_GRPC_PORT: "9082"
+  HEALTHSYS_USER_SERVICE_URL: http://user-service:8081
+  HEALTHSYS_PATIENT_SERVICE_URL: http://patient-service:8082
+  HEALTHSYS_MEDICAL_RECORD_SERVICE_URL: http://medical-record-service:8083
+  HEALTHSYS_TRIAGE_SERVICE_URL: http://triage-service:8084
+  HEALTHSYS_NOTIFICATION_SERVICE_URL: http://notification-service:8085
+---
+# Secret 'healthsys-secrets' is created locally from the project's RSA PEM files.
+# Required keys: POSTGRES_PASSWORD, healthsys.security.jwt.public-key, jwt-private-key
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: healthsys
+spec:
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+  namespace: healthsys
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef: {name: healthsys-config, key: POSTGRES_DB}
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef: {name: healthsys-config, key: POSTGRES_USER}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: healthsys-secrets, key: POSTGRES_PASSWORD}
+          readinessProbe:
+            exec:
+              command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: postgres-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+  namespace: healthsys
+spec:
+  selector: {app: mongodb}
+  ports:
+    - {name: mongodb, port: 27017, targetPort: 27017}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongodb-data
+  namespace: healthsys
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 2Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongodb
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: mongodb}
+  template:
+    metadata:
+      labels: {app: mongodb}
+    spec:
+      containers:
+        - name: mongodb
+          image: mongo:8
+          ports: [{containerPort: 27017}]
+          env:
+            - name: MONGO_INITDB_DATABASE
+              valueFrom: {configMapKeyRef: {name: healthsys-config, key: MONGO_DATABASE}}
+          readinessProbe:
+            exec: {command: [mongosh, --eval, 'db.adminCommand("ping")']}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts: [{name: data, mountPath: /data/db}]
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: mongodb-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: healthsys
+spec:
+  selector: {app: redis}
+  ports: [{name: redis, port: 6379, targetPort: 6379}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+  namespace: healthsys
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: redis}
+  template:
+    metadata:
+      labels: {app: redis}
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: [redis-server, --appendonly, "yes"]
+          ports: [{containerPort: 6379}]
+          readinessProbe:
+            exec: {command: [redis-cli, ping]}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts: [{name: data, mountPath: /data}]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: redis-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+  namespace: healthsys
+spec:
+  selector: {app: kafka}
+  ports:
+    - {name: kafka, port: 9092, targetPort: 9092}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kafka-data
+  namespace: healthsys
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: kafka}
+  template:
+    metadata:
+      labels: {app: kafka}
+    spec:
+      containers:
+        - name: kafka
+          image: apache/kafka:4.0.1
+          ports: [{containerPort: 9092}, {containerPort: 9093}]
+          env:
+            - {name: KAFKA_NODE_ID, value: "1"}
+            - {name: KAFKA_PROCESS_ROLES, value: "broker,controller"}
+            - {name: KAFKA_LISTENERS, value: "PLAINTEXT://:9092,CONTROLLER://:9093"}
+            - {name: KAFKA_ADVERTISED_LISTENERS, value: PLAINTEXT://kafka:9092}
+            - {name: KAFKA_CONTROLLER_LISTENER_NAMES, value: CONTROLLER}
+            - {name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP, value: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"}
+            - {name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: 1@kafka:9093}
+            - {name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1"}
+            - {name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR, value: "1"}
+            - {name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR, value: "1"}
+            - {name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS, value: "0"}
+            - {name: KAFKA_NUM_PARTITIONS, value: "3"}
+          readinessProbe:
+            exec:
+              command: [sh, -c, '/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1']
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          volumeMounts: [{name: data, mountPath: /var/lib/kafka/data}]
+          resources:
+            requests: {cpu: 200m, memory: 512Mi}
+            limits: {cpu: "2", memory: 2Gi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: kafka-data}
+---
+# Common application settings: one Deployment and ClusterIP Service per Spring Boot service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: healthsys
+spec:
+  selector: {app: user-service}
+  ports: [{name: http, port: 8081, targetPort: 8081}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: user-service}}
+  template:
+    metadata: {labels: {app: user-service}}
+    spec:
+      containers:
+        - name: user-service
+          image: healthsys/user-service:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8081}]
+          envFrom:
+            - {configMapRef: {name: healthsys-config}}
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: {secretKeyRef: {name: healthsys-secrets, key: POSTGRES_PASSWORD}}
+            - name: RSA_PRIVATE_KEY
+              value: file:/run/secrets/jwt-private-key
+            - name: RSA_PUBLIC_KEY
+              value: file:/run/secrets/healthsys.security.jwt.public-key
+          volumeMounts: [{name: jwt, mountPath: /run/secrets, readOnly: true}]
+          readinessProbe: {httpGet: {path: /actuator/health, port: 8081}, initialDelaySeconds: 45, periodSeconds: 10}
+          resources: {requests: {cpu: 100m, memory: 384Mi}, limits: {cpu: "1", memory: 768Mi}}
+      volumes:
+        - name: jwt
+          secret: {secretName: healthsys-secrets}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: patient-service
+  namespace: healthsys
+spec:
+  selector: {app: patient-service}
+  ports:
+    - {name: http, port: 8082, targetPort: 8082}
+    - {name: grpc, port: 9082, targetPort: 9082}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: patient-service
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: patient-service}}
+  template:
+    metadata: {labels: {app: patient-service}}
+    spec:
+      containers:
+        - name: patient-service
+          image: healthsys/patient-service:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8082}, {containerPort: 9082}]
+          envFrom: [{configMapRef: {name: healthsys-config}}]
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: {secretKeyRef: {name: healthsys-secrets, key: POSTGRES_PASSWORD}}
+          volumeMounts: [{name: jwt, mountPath: /run/secrets, readOnly: true}]
+          readinessProbe: {httpGet: {path: /actuator/health, port: 8082}, initialDelaySeconds: 45, periodSeconds: 10}
+          resources: {requests: {cpu: 100m, memory: 384Mi}, limits: {cpu: "1", memory: 768Mi}}
+      volumes:
+        - name: jwt
+          secret: {secretName: healthsys-secrets}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: medical-record-service
+  namespace: healthsys
+spec:
+  selector: {app: medical-record-service}
+  ports: [{name: http, port: 8083, targetPort: 8083}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: medical-record-service
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: medical-record-service}}
+  template:
+    metadata: {labels: {app: medical-record-service}}
+    spec:
+      containers:
+        - name: medical-record-service
+          image: healthsys/medical-record-service:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8083}]
+          envFrom: [{configMapRef: {name: healthsys-config}}]
+          volumeMounts: [{name: jwt, mountPath: /run/secrets, readOnly: true}]
+          readinessProbe: {httpGet: {path: /actuator/health, port: 8083}, initialDelaySeconds: 45, periodSeconds: 10}
+          resources: {requests: {cpu: 100m, memory: 384Mi}, limits: {cpu: "1", memory: 768Mi}}
+      volumes:
+        - name: jwt
+          secret: {secretName: healthsys-secrets}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: triage-service
+  namespace: healthsys
+spec:
+  selector: {app: triage-service}
+  ports: [{name: http, port: 8084, targetPort: 8084}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: triage-service
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: triage-service}}
+  template:
+    metadata: {labels: {app: triage-service}}
+    spec:
+      containers:
+        - name: triage-service
+          image: healthsys/triage-service:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8084}]
+          envFrom: [{configMapRef: {name: healthsys-config}}]
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: {secretKeyRef: {name: healthsys-secrets, key: POSTGRES_PASSWORD}}
+          volumeMounts: [{name: jwt, mountPath: /run/secrets, readOnly: true}]
+          readinessProbe: {httpGet: {path: /actuator/health, port: 8084}, initialDelaySeconds: 45, periodSeconds: 10}
+          resources: {requests: {cpu: 100m, memory: 384Mi}, limits: {cpu: "1", memory: 768Mi}}
+      volumes:
+        - name: jwt
+          secret: {secretName: healthsys-secrets}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: healthsys
+spec:
+  selector: {app: notification-service}
+  ports: [{name: http, port: 8085, targetPort: 8085}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: notification-service}}
+  template:
+    metadata: {labels: {app: notification-service}}
+    spec:
+      containers:
+        - name: notification-service
+          image: healthsys/notification-service:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8085}]
+          envFrom: [{configMapRef: {name: healthsys-config}}]
+          env:
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: {secretKeyRef: {name: healthsys-secrets, key: POSTGRES_PASSWORD}}
+          volumeMounts: [{name: jwt, mountPath: /run/secrets, readOnly: true}]
+          readinessProbe: {httpGet: {path: /actuator/health, port: 8085}, initialDelaySeconds: 45, periodSeconds: 10}
+          resources: {requests: {cpu: 100m, memory: 384Mi}, limits: {cpu: "1", memory: 768Mi}}
+      volumes:
+        - name: jwt
+          secret: {secretName: healthsys-secrets}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: healthsys
+spec:
+  selector: {app: api-gateway}
+  ports: [{name: http, port: 8080, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: api-gateway}}
+  template:
+    metadata: {labels: {app: api-gateway}}
+    spec:
+      containers:
+        - name: api-gateway
+          image: healthsys/api-gateway:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8080}]
+          envFrom: [{configMapRef: {name: healthsys-config}}]
+          volumeMounts: [{name: jwt, mountPath: /run/secrets, readOnly: true}]
+          readinessProbe: {httpGet: {path: /actuator/health, port: 8080}, initialDelaySeconds: 45, periodSeconds: 10}
+          resources: {requests: {cpu: 100m, memory: 384Mi}, limits: {cpu: "1", memory: 768Mi}}
+      volumes:
+        - name: jwt
+          secret: {secretName: healthsys-secrets}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: healthsys
+spec:
+  selector: {app: frontend}
+  ports: [{name: http, port: 80, targetPort: 80}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: healthsys
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: frontend}
+  template:
+    metadata: {labels: {app: frontend}}
+    spec:
+      containers:
+        - name: frontend
+          image: healthsys/frontend:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 80}]
+          readinessProbe: {httpGet: {path: /, port: 80}, initialDelaySeconds: 5, periodSeconds: 10}
+          resources: {requests: {cpu: 50m, memory: 32Mi}, limits: {cpu: 500m, memory: 128Mi}}
