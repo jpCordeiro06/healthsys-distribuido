@@ -42,11 +42,7 @@ spring:
                   - DELETE
                   - OPTIONS
                 allowed-headers:
-                  - Authorization
-                  - Content-Type
-                  - Accept
-                exposed-headers:
-                  - Location
+                  - "*"
                 max-age: 3600
 
 server:
