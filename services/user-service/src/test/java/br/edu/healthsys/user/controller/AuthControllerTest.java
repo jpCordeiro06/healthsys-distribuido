@@ -74,6 +74,32 @@ class AuthControllerTest {
         mvc.perform(get("/api/v1/users")).andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void loginWithUnknownEmailReturns401WithCredenciaisInvalidas() throws Exception {
+        when(repository.findByEmail("desconhecido@healthsys.com")).thenReturn(Optional.empty());
+
+        mvc.perform(post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"desconhecido@healthsys.com\",\"senha\":\"qualquer123\"}"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("codigo").value("CREDENCIAIS_INVALIDAS"));
+    }
+
+    @Test
+    void loginWithWrongPasswordReturns401WithCredenciaisInvalidas() throws Exception {
+        User admin = new User();
+        admin.setId(UUID.randomUUID());
+        admin.setEmail("admin@healthsys.com");
+        admin.setSenha(passwordEncoder.encode("SenhaCorreta123"));
+        when(repository.findByEmail("admin@healthsys.com")).thenReturn(Optional.of(admin));
+
+        mvc.perform(post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"admin@healthsys.com\",\"senha\":\"SenhaErrada123\"}"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("codigo").value("CREDENCIAIS_INVALIDAS"));
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     static class Keys {
         @Bean

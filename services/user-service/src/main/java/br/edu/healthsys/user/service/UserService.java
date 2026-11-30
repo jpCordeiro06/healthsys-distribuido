@@ -28,7 +28,7 @@ public class UserService {
 
     public User createUser(User user) {
         if (userRepository.existsByEmail(user.getEmail())) {
-            throw new IllegalArgumentException("O e-mail fornecido já está em uso.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "O e-mail fornecido já está em uso.");
         }
         user.setSenha(passwordEncoder.encode(user.getSenha()));
         return userRepository.save(user);
@@ -46,12 +46,12 @@ public class UserService {
 
     public User findById(UUID id) {
         return userRepository.findById(id)
-            .orElseThrow(() -> new IllegalArgumentException("Utilizador não encontrado."));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilizador não encontrado."));
     }
 
     public void delete(UUID id) {
         if (!userRepository.existsById(id)) {
-            throw new IllegalArgumentException("Utilizador não encontrado.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilizador não encontrado.");
         }
         userRepository.deleteById(id);
     }

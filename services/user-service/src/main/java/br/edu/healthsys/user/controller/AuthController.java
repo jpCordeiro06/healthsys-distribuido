@@ -5,12 +5,14 @@ import br.edu.healthsys.user.dto.LoginRequest;
 import br.edu.healthsys.user.dto.LoginResponse;
 import br.edu.healthsys.user.dto.UserResponse;
 import br.edu.healthsys.user.repository.UserRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
@@ -39,10 +41,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
-            .orElseThrow(() -> new IllegalArgumentException("Credenciais inválidas."));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou senha invalidos."));
 
         if (!passwordEncoder.matches(request.getSenha(), user.getSenha())) {
-            throw new IllegalArgumentException("Credenciais inválidas.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou senha invalidos.");
         }
 
         Instant now = Instant.now();
