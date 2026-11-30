@@ -254,8 +254,10 @@ spec:
           readinessProbe:
             exec:
               command: [sh, -c, '/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1']
-            initialDelaySeconds: 25
-            periodSeconds: 10
+              initialDelaySeconds: 60
+              timeoutSeconds: 10
+              periodSeconds: 15
+              failureThreshold: 5
           volumeMounts: [{name: data, mountPath: /var/lib/kafka/data}]
           resources:
             requests: {cpu: 200m, memory: 512Mi}
