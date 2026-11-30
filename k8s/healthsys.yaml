@@ -233,6 +233,7 @@ spec:
     metadata:
       labels: {app: kafka}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: kafka
           image: apache/kafka:4.0.1
