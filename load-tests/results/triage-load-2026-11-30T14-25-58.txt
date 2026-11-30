@@ -1,0 +1,37 @@
+     ✓ prontuário: status 200
+     ✓ triagem: status 201
+     ✓ triagem: retorna id
+     ✓ triagens do paciente: status 200
+     ✓ status: 200
+     ✓ status: ATENDIDO
+
+     █ setup
+
+       ✓ login: status 200
+       ✓ login: retorna accessToken
+
+   ✓ checks..................................: 100.00% ✓ 32960      ✗ 0    
+     data_received...........................: 29 MB   134 kB/s
+     data_sent...............................: 18 MB   85 kB/s
+     http_req_blocked........................: avg=6.27µs  min=1.23µs  med=3.67µs  p(90)=5.32µs   p(95)=6.15µs   p(99)=29.7µs   max=22.47ms 
+     http_req_connecting.....................: avg=1.91µs  min=0s      med=0s      p(90)=0s       p(95)=0s       p(99)=0s       max=22.4ms  
+   ✓ http_req_duration.......................: avg=6.3ms   min=1.53ms  med=3.57ms  p(90)=8.87ms   p(95)=14.44ms  p(99)=50.69ms  max=331.22ms
+       { expected_response:true }............: avg=6.3ms   min=1.53ms  med=3.57ms  p(90)=8.87ms   p(95)=14.44ms  p(99)=50.69ms  max=331.22ms
+     ✓ { name:records_get_by_patient }.......: avg=4.01ms  min=1.55ms  med=3.32ms  p(90)=6.75ms   p(95)=8.2ms    p(99)=10.67ms  max=17.91ms 
+     ✓ { name:screenings_create }............: avg=10.49ms min=3.3ms   med=5.88ms  p(90)=14.79ms  p(95)=26.56ms  p(99)=106.99ms max=331.22ms
+     ✓ { name:screenings_list_by_patient }...: avg=2.92ms  min=1.53ms  med=2.42ms  p(90)=3.52ms   p(95)=4.04ms   p(99)=5.9ms    max=181.02ms
+     ✓ { name:screenings_update_status }.....: avg=7.49ms  min=2.03ms  med=3.45ms  p(90)=13.07ms  p(95)=22.18ms  p(99)=63.76ms  max=324.76ms
+   ✓ http_req_failed.........................: 0.00%   ✓ 0          ✗ 21995
+     ✓ { name:records_get_by_patient }.......: 0.00%   ✓ 0          ✗ 5493 
+     ✓ { name:screenings_create }............: 0.00%   ✓ 0          ✗ 5493 
+     ✓ { name:screenings_list_by_patient }...: 0.00%   ✓ 0          ✗ 5493 
+     ✓ { name:screenings_update_status }.....: 0.00%   ✓ 0          ✗ 5493 
+     http_req_receiving......................: avg=98.63µs min=11.09µs med=75.19µs p(90)=177.13µs p(95)=214.46µs p(99)=331.5µs  max=13.16ms 
+     http_req_sending........................: avg=22.54µs min=4.3µs   med=18.8µs  p(90)=37.36µs  p(95)=42.28µs  p(99)=59.16µs  max=333.53µs
+     http_req_tls_handshaking................: avg=0s      min=0s      med=0s      p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting........................: avg=6.18ms  min=1.4ms   med=3.45ms  p(90)=8.73ms   p(95)=14.32ms  p(99)=50.47ms  max=330.9ms 
+     http_reqs...............................: 21995   103.118043/s
+     iteration_duration......................: avg=3.03s   min=1.59s   med=3.03s   p(90)=3.68s    p(95)=3.85s    p(99)=4.11s    max=4.41s   
+     iterations..............................: 5493    25.752553/s
+     vus.....................................: 2       min=0        max=100
+     vus_max.................................: 100     min=100      max=100

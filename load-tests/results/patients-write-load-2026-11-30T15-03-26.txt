@@ -1,0 +1,27 @@
+     ✓ paciente: status 201
+     ✓ paciente: retorna id
+
+     █ setup
+
+       ✓ login: status 200
+       ✓ login: retorna accessToken
+
+   ✓ checks.........................: 100.00% ✓ 32604     ✗ 0    
+     data_received..................: 11 MB   51 kB/s
+     data_sent......................: 14 MB   66 kB/s
+     http_req_blocked...............: avg=5.83µs  min=1.26µs   med=3.25µs  p(90)=4.61µs   p(95)=5.22µs   p(99)=11.33µs  max=11.11ms 
+     http_req_connecting............: avg=1.87µs  min=0s       med=0s      p(90)=0s       p(95)=0s       p(99)=0s       max=11.05ms 
+   ✓ http_req_duration..............: avg=11.29ms min=1.63ms   med=2.26ms  p(90)=4.01ms   p(95)=6.41ms   p(99)=47.97ms  max=1.78s   
+       { expected_response:true }...: avg=11.29ms min=1.63ms   med=2.26ms  p(90)=4.01ms   p(95)=6.41ms   p(99)=47.97ms  max=1.78s   
+     ✓ { name:patients_create }.....: avg=11.29ms min=1.63ms   med=2.26ms  p(90)=4.01ms   p(95)=6.4ms    p(99)=47.98ms  max=1.78s   
+   ✓ http_req_failed................: 0.00%   ✓ 0         ✗ 16302
+     ✓ { name:patients_create }.....: 0.00%   ✓ 0         ✗ 16301
+     http_req_receiving.............: avg=90.06µs min=14.78µs  med=64.77µs p(90)=172.81µs p(95)=204.68µs p(99)=333.58µs max=1.45ms  
+     http_req_sending...............: avg=22.67µs min=6.94µs   med=23.94µs p(90)=38.06µs  p(95)=44.64µs  p(99)=59.27µs  max=325.46µs
+     http_req_tls_handshaking.......: avg=0s      min=0s       med=0s      p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=11.18ms min=1.57ms   med=2.15ms  p(90)=3.87ms   p(95)=6.28ms   p(99)=47.53ms  max=1.78s   
+     http_reqs......................: 16302   77.401452/s
+     iteration_duration.............: avg=1.01s   min=502.56ms med=1.01s   p(90)=1.41s    p(95)=1.46s    p(99)=1.5s     max=3.25s   
+     iterations.....................: 16301   77.396704/s
+     vus............................: 4       min=1       max=100
+     vus_max........................: 100     min=100     max=100
