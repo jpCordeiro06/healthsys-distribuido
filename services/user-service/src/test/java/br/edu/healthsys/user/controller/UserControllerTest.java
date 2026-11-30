@@ -25,6 +25,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class UserControllerTest {
@@ -84,7 +85,34 @@ class UserControllerTest {
         encoder = new BCryptPasswordEncoder();
         mvc = MockMvcBuilders.standaloneSetup(
             new UserController(new UserService(repository, encoder)))
+            .setControllerAdvice(new ApiExceptionHandler())
             .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver()).build();
+    }
+
+    @Test
+    void rejectsDuplicateEmailOnCreateWithConflict() throws Exception {
+        when(repository.existsByEmail("jorge@healthsys.com")).thenReturn(true);
+
+        mvc.perform(post("/api/v1/users").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"Jorge\",\"email\":\"jorge@healthsys.com\","
+                    + "\"senha\":\"abc@1234\",\"perfil\":\"MEDICO\"}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("codigo").value("CONFLITO"));
+        verify(repository, never()).save(any(User.class));
+    }
+
+    @Test
+    void returns404WhenGettingOrDeletingUnknownUser() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(Optional.empty());
+        when(repository.existsById(id)).thenReturn(false);
+
+        mvc.perform(get("/api/v1/users/{id}", id))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("codigo").value("NAO_ENCONTRADO"));
+        mvc.perform(delete("/api/v1/users/{id}", id))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("codigo").value("NAO_ENCONTRADO"));
     }
 
     @Test
