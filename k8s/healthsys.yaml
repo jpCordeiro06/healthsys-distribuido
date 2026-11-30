@@ -284,6 +284,7 @@ spec:
   template:
     metadata: {labels: {app: user-service}}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: user-service
           image: healthsys/user-service:local
@@ -327,6 +328,7 @@ spec:
   template:
     metadata: {labels: {app: patient-service}}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: patient-service
           image: healthsys/patient-service:local
@@ -363,6 +365,7 @@ spec:
   template:
     metadata: {labels: {app: medical-record-service}}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: medical-record-service
           image: healthsys/medical-record-service:local
@@ -396,6 +399,7 @@ spec:
   template:
     metadata: {labels: {app: triage-service}}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: triage-service
           image: healthsys/triage-service:local
@@ -432,6 +436,7 @@ spec:
   template:
     metadata: {labels: {app: notification-service}}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: notification-service
           image: healthsys/notification-service:local
@@ -468,6 +473,7 @@ spec:
   template:
     metadata: {labels: {app: api-gateway}}
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: api-gateway
           image: healthsys/api-gateway:local
