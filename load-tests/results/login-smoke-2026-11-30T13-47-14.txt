@@ -1,0 +1,28 @@
+     ✓ login: status 200
+     ✓ login: retorna accessToken
+     ✓ login: JWT com 3 partes
+
+     █ setup
+
+       ✓ login: status 200
+       ✓ login: retorna accessToken
+
+   ✓ checks.........................: 100.00% ✓ 176      ✗ 0  
+     data_received..................: 67 kB   2.2 kB/s
+     data_sent......................: 14 kB   444 B/s
+     http_req_blocked...............: avg=28.94µs min=3.43µs   med=4.51µs   p(90)=5.53µs   p(95)=25.77µs  p(99)=557.45µs max=1.04ms  
+     http_req_connecting............: avg=13.81µs min=0s       med=0s       p(90)=0s       p(95)=15.08µs  p(99)=305.73µs max=496.79µs
+   ✓ http_req_duration..............: avg=47.75ms min=45.64ms  med=47.53ms  p(90)=48.92ms  p(95)=49.62ms  p(99)=50.9ms   max=52.06ms 
+       { expected_response:true }...: avg=47.75ms min=45.64ms  med=47.53ms  p(90)=48.92ms  p(95)=49.62ms  p(99)=50.9ms   max=52.06ms 
+     ✓ { name:auth_login }..........: avg=47.67ms min=45.64ms  med=47.51ms  p(90)=48.77ms  p(95)=49.56ms  p(99)=49.89ms  max=50.05ms 
+   ✓ http_req_failed................: 0.00%   ✓ 0        ✗ 59 
+     ✓ { name:auth_login }..........: 0.00%   ✓ 0        ✗ 58 
+     http_req_receiving.............: avg=251.1µs min=93.34µs  med=229.73µs p(90)=350.62µs p(95)=426.78µs p(99)=469.8µs  max=491.52µs
+     http_req_sending...............: avg=37.02µs min=15.2µs   med=37.95µs  p(90)=44.54µs  p(95)=47.68µs  p(99)=68.85µs  max=84.99µs 
+     http_req_tls_handshaking.......: avg=0s      min=0s       med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=47.46ms min=45.4ms   med=47.27ms  p(90)=48.66ms  p(95)=49.4ms   p(99)=50.54ms  max=51.75ms 
+     http_reqs......................: 59      1.906562/s
+     iteration_duration.............: avg=1.05s   min=567.87ms med=1s       p(90)=1.5s     p(95)=1.53s    p(99)=1.54s    max=1.54s   
+     iterations.....................: 58      1.874248/s
+     vus............................: 2       min=2      max=2
+     vus_max........................: 2       min=2      max=2

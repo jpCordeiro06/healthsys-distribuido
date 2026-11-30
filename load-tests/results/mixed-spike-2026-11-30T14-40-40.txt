@@ -1,0 +1,46 @@
+     ✓ login: status 200
+     ✓ login: retorna accessToken
+     ✓ prontuário: status 200
+     ✓ triagem: status 201
+     ✓ paciente: status 201
+     ✓ paciente: retorna id
+     ✓ paciente: status 200
+     ✓ triagens do paciente: status 200
+     ✓ lista: status 200
+
+     █ setup
+
+       ✓ login: status 200
+       ✓ login: retorna accessToken
+
+   ✓ checks..................................: 100.00% ✓ 41434      ✗ 0    
+     data_received...........................: 75 MB   248 kB/s
+     data_sent...............................: 28 MB   94 kB/s
+     http_req_blocked........................: avg=9.37µs   min=1.25µs   med=4.78µs   p(90)=6.58µs   p(95)=7.53µs   p(99)=47.12µs  max=23.76ms 
+     http_req_connecting.....................: avg=3.45µs   min=0s       med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=23.62ms 
+   ✓ http_req_duration.......................: avg=147.21ms min=1ms      med=101.25ms p(90)=376.91ms p(95)=448.63ms p(99)=601.79ms max=1.17s   
+       { expected_response:true }............: avg=147.21ms min=1ms      med=101.25ms p(90)=376.91ms p(95)=448.63ms p(99)=601.79ms max=1.17s   
+     ✓ { name:auth_login }...................: avg=46.69ms  min=40.96ms  med=45.66ms  p(90)=52.48ms  p(95)=53.92ms  p(99)=58.65ms  max=74.55ms 
+     ✓ { name:patients_create }..............: avg=152.75ms min=2.05ms   med=137ms    p(90)=322.79ms p(95)=370.5ms  p(99)=482.55ms max=970.47ms
+     ✓ { name:patients_get_by_id }...........: avg=35.27ms  min=1ms      med=2.2ms    p(90)=148.85ms p(95)=238.37ms p(99)=361.75ms max=770.28ms
+     ✓ { name:patients_list }................: avg=270.03ms min=14.34ms  med=260.92ms p(90)=448.31ms p(95)=498.28ms p(99)=596.44ms max=1.08s   
+     ✓ { name:records_get_by_patient }.......: avg=26.01ms  min=1.74ms   med=3.84ms   p(90)=83.07ms  p(95)=189.37ms p(99)=343.17ms max=746.06ms
+     ✓ { name:screenings_create }............: avg=195.73ms min=3.53ms   med=148.64ms p(90)=457.75ms p(95)=578.93ms p(99)=821.18ms max=1.17s   
+     ✓ { name:screenings_list_by_patient }...: avg=52.97ms  min=1.94ms   med=4.32ms   p(90)=207.71ms p(95)=308.96ms p(99)=510.64ms max=1.17s   
+   ✓ http_req_failed.........................: 0.00%   ✓ 0          ✗ 35786
+     ✓ { name:auth_login }...................: 0.00%   ✓ 0          ✗ 300  
+     ✓ { name:patients_create }..............: 0.00%   ✓ 0          ✗ 5369 
+     ✓ { name:patients_get_by_id }...........: 0.00%   ✓ 0          ✗ 7095 
+     ✓ { name:patients_list }................: 0.00%   ✓ 0          ✗ 10583
+     ✓ { name:records_get_by_patient }.......: 0.00%   ✓ 0          ✗ 3508 
+     ✓ { name:screenings_create }............: 0.00%   ✓ 0          ✗ 5332 
+     ✓ { name:screenings_list_by_patient }...: 0.00%   ✓ 0          ✗ 3576 
+     http_req_receiving......................: avg=177.97µs min=8.84µs   med=115.24µs p(90)=305.35µs p(95)=424.09µs p(99)=1.02ms   max=8.94ms  
+     http_req_sending........................: avg=26.42µs  min=5.18µs   med=18.14µs  p(90)=46.69µs  p(95)=51.3µs   p(99)=75.98µs  max=7.96ms  
+     http_req_tls_handshaking................: avg=0s       min=0s       med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting........................: avg=147.01ms min=927.59µs med=101ms    p(90)=376.66ms p(95)=448.35ms p(99)=601.08ms max=1.17s   
+     http_reqs...............................: 35786   118.27513/s
+     iteration_duration......................: avg=1.14s    min=503.46ms med=1.14s    p(90)=1.57s    p(95)=1.68s    p(99)=1.88s    max=2.45s   
+     iterations..............................: 35463   117.207593/s
+     vus.....................................: 1       min=0        max=300
+     vus_max.................................: 300     min=300      max=300

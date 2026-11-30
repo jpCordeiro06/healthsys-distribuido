@@ -1,0 +1,101 @@
+# Testes de carga (k6) + monitoramento.
+#
+# Use SEMPRE em conjunto com um compose da aplicação (o primeiro -f define o
+# diretório base; por isso os caminhos abaixo são relativos a infra/):
+#
+#   Produção (números oficiais):
+#     docker compose -f infra/docker-compose.prod.yml -f load-tests/docker-compose.loadtest.yml up -d
+#   Desenvolvimento (Prometheus/Grafana do compose de dev):
+#     docker compose -f infra/docker-compose.yml -f load-tests/docker-compose.loadtest.yml up -d
+#
+# O k6 fica no profile "k6" e é executado sob demanda com `run --rm k6 ...`
+# (veja load-tests/README.md).
+services:
+  # Mesmo Prometheus/config do compose de dev. No compose de produção ele não
+  # existe, então é criado aqui; no de dev, esta definição é mesclada à existente.
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.enable-remote-write-receiver'
+      - '--enable-feature=native-histograms'
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - '9090:9090'
+    networks:
+      - healthsys-network
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - '3001:3000'
+    networks:
+      - healthsys-network
+    depends_on:
+      - prometheus
+
+  # CPU, memória e rede por container (Docker Desktop/WSL2 e Linux).
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.53.0
+    privileged: true
+    devices:
+      - /dev/kmsg
+    command:
+      # O Docker Desktop usa o image store do containerd, que a factory "docker" do
+      # cAdvisor não reconhece (erro "failed to identify the read-write layer ID").
+      # Desativamos a factory docker (socket inexistente) e lemos os containers
+      # direto do containerd do Docker (namespace moby). O label `image` identifica o serviço.
+      - '--docker=unix:///var/run/docker-desativado.sock'
+      - '--containerd=/run/containerd/containerd.sock'
+      - '--containerd-namespace=moby'
+      - '--housekeeping_interval=5s'
+      - '--store_container_labels=false'
+      - '--disable_metrics=disk,diskIO,tcp,udp,percpu,sched,process,hugetlb,referenced_memory,cpu_topology,resctrl'
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    ports:
+      - '8089:8080'
+    networks:
+      - healthsys-network
+
+  k6:
+    image: grafana/k6:1.3.0
+    profiles: ['k6']
+    working_dir: /load-tests
+    environment:
+      BASE_URL: ${BASE_URL:-http://api-gateway:8080}
+      TEST_TYPE: ${TEST_TYPE:-smoke}
+      RESULTS_DIR: /load-tests/results
+      K6_OUT: experimental-prometheus-rw
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_PUSH_INTERVAL: 5s
+      # Histogramas nativos: permitem p95/p99 corretos por janela de tempo no Grafana.
+      K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM: 'true'
+      K6_NO_USAGE_REPORT: 'true'
+    volumes:
+      - ../load-tests:/load-tests
+    networks:
+      - healthsys-network
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus_data:
+  grafana_data:
