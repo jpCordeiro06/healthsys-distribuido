@@ -9,6 +9,8 @@ import br.edu.healthsys.patient.api.PatientVaccineResponse;
 import br.edu.healthsys.patient.domain.Patient;
 import br.edu.healthsys.patient.domain.PatientAllergy;
 import br.edu.healthsys.patient.domain.PatientVaccine;
+import br.edu.healthsys.patient.event.PatientCreatedPayload;
+import br.edu.healthsys.patient.event.PatientEventProducer;
 import br.edu.healthsys.patient.repository.PatientRepository;
 import br.edu.healthsys.patient.util.CpfValidator;
 import java.util.UUID;
@@ -26,7 +28,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class PatientService {
     private final PatientRepository repository;
-    public PatientService(PatientRepository repository) { this.repository = repository; }
+    private final PatientEventProducer eventProducer;
+    public PatientService(PatientRepository repository, PatientEventProducer eventProducer) {
+        this.repository = repository;
+        this.eventProducer = eventProducer;
+    }
 
     public PatientResponse create(PatientRequest request) {
         String cpf = CpfValidator.normalize(request.cpf());
@@ -34,8 +40,11 @@ public class PatientService {
         Patient patient = new Patient(request.nome().trim(), cpf, request.dataNascimento(), request.sexo().trim(), normalize(request.telefone()));
         if (request.alergias() != null) request.alergias().forEach(item -> patient.addAllergy(toAllergy(item)));
         if (request.vacinas() != null) request.vacinas().forEach(item -> patient.addVaccine(toVaccine(item)));
-        try { return PatientResponse.from(repository.saveAndFlush(patient)); }
+        Patient saved;
+        try { saved = repository.saveAndFlush(patient); }
         catch (DataIntegrityViolationException exception) { throw conflict("Ja existe um paciente cadastrado com este CPF."); }
+        eventProducer.publishPatientCreated(new PatientCreatedPayload(saved.getId(), saved.getNome(), saved.getDataNascimento()));
+        return PatientResponse.from(saved);
     }
 
     @Transactional(readOnly = true)
