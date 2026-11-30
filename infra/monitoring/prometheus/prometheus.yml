@@ -17,12 +17,18 @@ scrape_configs:
         labels:
           service: user-service
 
+  # DNS em vez de alvo fixo: com `docker compose up --scale patient-service=N`
+  # cada réplica vira um alvo separado (label `instance`).
   - job_name: patient-service
     metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: ['patient-service:8082']
-        labels:
-          service: patient-service
+    dns_sd_configs:
+      - names: ['patient-service']
+        type: A
+        port: 8082
+        refresh_interval: 15s
+    relabel_configs:
+      - target_label: service
+        replacement: patient-service
 
   - job_name: medical-record-service
     metrics_path: /actuator/prometheus
@@ -44,3 +50,15 @@ scrape_configs:
       - targets: ['notification-service:8085']
         labels:
           service: notification-service
+
+  # CPU/memória por container. Só existe quando o cAdvisor é iniciado pelo
+  # load-tests/docker-compose.loadtest.yml; fora disso o alvo fica "down".
+  - job_name: cadvisor
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['cadvisor:8080']
+        labels:
+          service: cadvisor
+
+# As métricas do k6 chegam por remote write (/api/v1/write), por isso o
+# Prometheus precisa da flag --web.enable-remote-write-receiver.
